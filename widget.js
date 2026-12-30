@@ -75,7 +75,7 @@
     P + '.sft-w-out .btn-primary { background: ' + DARK + ' !important; border-color: ' + DARK + ' !important; }' +
     P + '.sft-w-out .btn-primary:hover { background: #111827 !important; }' +
     P + '.modal .btn-tertiary, ' + P + '.modal .btn-secondary { background: #f3f4f6 !important; border-color: #f3f4f6 !important; color: #374151 !important; }' +
-    // 출근·퇴근 장소(처음 한 번 물어볼 때만 보임): 카드 톤의 칩
+    // 출근·퇴근 장소(확인창이 보일 때): 카드 톤의 칩
     P + '.modal .sft-clock-out-area, ' + P + '.modal .sft-description { font-size: 12px; color: #6b7280; }' +
     P + '.modal .sft-radio-container, ' + P + '.modal .sft-step-container { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 0 !important; }' +
     P + '.modal .sft-step-container > p { flex-basis: 100%; margin: 0 !important; font-size: 12px; color: #6b7280; }' +
@@ -83,6 +83,8 @@
     P + '.modal .sft-radio-label:has(input:checked) { border-color: ' + GREEN + '; background: #f0fdf4; color: #15803d; font-weight: 600; }' +
     P + '.modal .sft-radio-label input { position: absolute !important; opacity: 0 !important; pointer-events: none; }' +
     P + '.modal .sft-radio-label span { margin: 0 !important; }' +
+    // 퇴근 확인창에서 장소가 1곳이면 고를 게 없으니 장소 줄을 숨김 (선택은 autoConfirmModal이 함)
+    P + '.sft-w-one-area .modal-body { display: none !important; }' +
     // 오류창: 카드 바로 아래에 붙임 (전엔 높이가 창 전체라 가운데 정렬된 창이 아래로 밀려 버튼이 잘렸음)
     P + '.swal2-container { display: block !important; top: ' + CARD_H + 'px !important; bottom: 0 !important; height: auto !important; padding: 0 !important; background: transparent !important; }' +
     P + '.swal2-popup { width: 100% !important; margin: 0 !important; padding: 14px 18px 16px !important; border-radius: 0 !important; animation: none !important; font-family: ' + FONT + '; }' +
@@ -152,14 +154,12 @@
   // ── 토글 한 번으로 출퇴근 ──
   // 직접 토글을 누른 직후(8초 안) 시프티가 띄우는 일반 확인창은 위젯이 대신 [출근하기]/[퇴근하기]를 누름 (처리는 시프티가 함).
   // 출근: 항상. 퇴근: 오늘 근무일정이 모두 끝났을 때만 (일찍 퇴근하거나 일정을 확실히 못 읽으면 확인창을 보여줌)
-  // 장소: 1곳이면 그곳, 여러 곳이면 기억한 장소. 기억이 없거나 목록에 없으면 그때만 칩으로 물어보고 고른 장소를 기억.
+  // 장소: 1곳이면 그곳, 여러 곳이면 매번 칩으로 물어봄 (본사·재택이 함께 뜨기도 해서 대신 고르면 다른 장소로 기록될 수 있음)
   // 오류·회사 안내 문구·조기 퇴근 수정 요청 같은 다른 창은 대신 누르지 않고 그대로 보여줌
-  var AREA_KEY = 'sftWidgetArea'; // Program.cs AreaKey와 같아야 함 (트레이 '출퇴근 장소 다시 고르기'가 지움)
   var AREA_MODALS = ['SFT-CLOCK-OUT-MODAL', 'SFT-SELECT-AREA-MODAL-FOR-CLOCK-IN-OUT']; // 퇴근 확인창, 출퇴근 장소 선택 창
   var CLOCK_IN_CONFIRM = /^지금 출근하시겠습니까\?/; // 장소 1곳일 때 시프티의 출근 확인 문구
   var AUTO_MS = 8000, WAIT_MS = 4000, SUBMIT_MS = 5000;
   var toggleAt = 0;
-  function savedArea() { try { return localStorage.getItem(AREA_KEY); } catch (e) { return null; } }
   function recentlySubmitted(el) { return Date.now() - (el.__sftSubmittedAt || 0) < SUBMIT_MS; }
   // 오늘 근무일정이 모두 끝났는지: 위젯 안 시프티 스케줄 화면의 달력에서 오늘 칸("HH:MM - HH:MM")을 읽어 판단.
   // 달력을 못 찾거나, 오늘 칸 날짜가 실제 오늘이 아니거나(자정 지남), 못 읽은 일정이 있으면 false → 확인창 (안전한 쪽)
@@ -187,10 +187,6 @@
       .concat(yesterday.filter(function (s) { return s.end <= s.start; }).map(function (s) { return s.end; }));
     return ends.length > 0 && ends.every(function (e) { return nowMin >= e; });
   }
-  function pickArea(labels) { // 1곳이면 그곳, 여러 곳이면 기억한 장소 (없으면 null)
-    var saved = savedArea();
-    return labels.length === 1 ? labels[0] : saved && [].filter.call(labels, function (l) { return l.textContent.trim() === saved; })[0] || null;
-  }
   function select(label) { // 시프티(Angular) 클릭 핸들러로 장소 선택 반영
     var input = label.querySelector('input[type=radio]');
     if (input && !input.checked) input.click();
@@ -201,16 +197,13 @@
     if (AREA_MODALS.indexOf(modal.tagName) < 0) return false;
     var labels = modal.querySelectorAll('.sft-radio-label'), primary = modal.querySelector('.modal-footer .btn-primary');
     var text = primary ? primary.textContent : '', clockIn = text.indexOf('출근') >= 0, clockOut = text.indexOf('퇴근') >= 0;
+    if (labels.length > 1) return false; // 여러 곳 → 사용자가 고름
     if (!clockIn && !(clockOut && todaysShiftsAllOver()) || Date.now() - toggleAt > AUTO_MS) {
-      // 보여주는 경우(일찍 퇴근 등): 기억한 장소를 한 번만 미리 골라 둠 (사용자가 바꾸면 그대로)
-      var mine = labels.length && pickArea(labels);
-      if (mine && !modal.__sftPreselected) { modal.__sftPreselected = true; select(mine); }
+      if (labels.length) select(labels[0]); // 보여주는 경우(일찍 퇴근 등)에도 1곳이면 골라 둠
       return false;
     }
     if (!labels.length) return Date.now() - toggleAt < WAIT_MS; // 장소 목록(IP 확인)을 불러오는 중이면 잠깐 기다림
-    var pick = pickArea(labels);
-    if (!pick) return false; // 처음이거나 근무지가 바뀜 → 물어봄
-    select(pick);
+    select(labels[0]);
     toggleAt = 0;
     modal.__sftSubmittedAt = Date.now();
     setTimeout(function () { primary.click(); }, 50); // 장소 선택이 반영된 뒤 누름
@@ -239,13 +232,7 @@
     if (e.target.closest('sft-clock-in-out-button label.sft-switch')) {
       if (clockBusy()) { e.preventDefault(); e.stopPropagation(); return; } // 캡처 단계에서 막아 시프티 핸들러까지 안 감
       lastToggle = toggleAt = Date.now();
-      return;
     }
-    // 물어본 장소를 고르고 [출근하기]/[퇴근하기]를 누르면 기억 (장소가 1곳뿐이면 기억을 건드리지 않음)
-    var btn = e.target.closest('.modal.show .modal-footer .btn-primary'), modal = btn && btn.closest('.modal');
-    if (!modal || AREA_MODALS.indexOf(modal.tagName) < 0 || modal.querySelectorAll('.sft-radio-label').length < 2) return;
-    var checked = modal.querySelector('.sft-radio-label input:checked');
-    if (checked) try { localStorage.setItem(AREA_KEY, checked.closest('.sft-radio-label').textContent.trim()); } catch (err) { }
   }, true);
 
   // ── 늦게 퇴근하면 근무일정 수정 ──
@@ -418,10 +405,11 @@
         if (sp) sp.classList.toggle('sft-w-in', !!sc && sc.textContent.indexOf('출근') >= 0); // 출근 확인 버튼은 초록
       }
     }
-    if (modal && autoConfirmModal(modal)) modal = null; // 토글 한 번으로: 확인창은 위젯이 대신 누름 (물어볼 장소가 있을 때만 보임)
+    if (modal && autoConfirmModal(modal)) modal = null; // 토글 한 번으로: 확인창은 위젯이 대신 누름 (장소가 여러 곳이거나 일찍 퇴근할 때만 보임)
     if (modal) {
       var pb = modal.querySelector('.modal-footer .btn-primary'); // 퇴근 버튼과 위젯의 [수정하기]는 진회색
       modal.classList.toggle('sft-w-out', !!pb && pb.textContent.indexOf('퇴근') >= 0 || modal.id === ASK_ID);
+      modal.classList.toggle('sft-w-one-area', modal.tagName === 'SFT-CLOCK-OUT-MODAL' && modal.querySelectorAll('.sft-radio-label').length === 1);
     }
     var box = modal ? modal.querySelector('.modal-content') : swal ? swal.querySelector('.swal2-popup') : null;
     // 토글이 없는 화면(로그인, 8초 지나도 안 뜨는 회사선택 등)이나 큰 양식 모달은 원래 화면. 로딩 중엔 카드 유지(새로고침 때 깜빡임 방지)

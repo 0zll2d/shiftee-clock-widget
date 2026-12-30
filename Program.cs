@@ -61,7 +61,6 @@ class ShifteeWidget : Form
         tray.ContextMenuStrip.Items.Add("새로고침", null, delegate { if (web.CoreWebView2 != null) web.CoreWebView2.Navigate(StartUrl); });
         tray.ContextMenuStrip.Items.Add("시작 프로그램 폴더 열기", null, delegate { OpenStartupFolders(); });
         tray.ContextMenuStrip.Items.Add("위치 초기화 (오른쪽 위)", null, delegate { SaveAnchor(null); SetMode(modeSize); });
-        tray.ContextMenuStrip.Items.Add("출퇴근 장소 다시 고르기", null, delegate { ForgetArea(); });
         tray.ContextMenuStrip.Items.Add(new ToolStripSeparator());
         tray.ContextMenuStrip.Items.Add("위젯 삭제...", null, delegate { Uninstall(); });
         tray.ContextMenuStrip.Items.Add("종료", null, delegate { quitting = true; Close(); });
@@ -86,15 +85,6 @@ class ShifteeWidget : Form
         web.CoreWebView2.Navigate(StartUrl); // 네트워크가 아직이면 NavigationCompleted에서 5초마다 재시도
     }
 
-    // widget.js가 기억해 둔 출퇴근 장소를 지움 → 다음 출퇴근 때 다시 물어봄
-    const string AreaKey = "sftWidgetArea"; // widget.js AREA_KEY와 같아야 함
-    void ForgetArea()
-    {
-        if (web.CoreWebView2 == null) return;
-        web.CoreWebView2.ExecuteScriptAsync("localStorage.removeItem('" + AreaKey + "')");
-        tray.ShowBalloonTip(3000, AppName, "다음 출퇴근 때 장소를 다시 고릅니다.", ToolTipIcon.Info);
-    }
-
     static readonly string StartupDir = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
 
     // 트레이 '시작 프로그램 폴더 열기': 시작 프로그램 폴더와 위젯 폴더(exe 선택)를 열어 사용자가 바로가기를 넣게 함
@@ -109,7 +99,7 @@ class ShifteeWidget : Form
         tray.ShowBalloonTip(15000, AppName, "ShifteeWidget.exe를 마우스 오른쪽 버튼으로 시작 프로그램 폴더에 끌어다 놓고 '여기에 바로 가기 만들기'를 고르세요.", ToolTipIcon.Info);
     }
 
-    // 트레이 '위젯 삭제': 로그인 정보·저장된 위치·장소 기억을 지우고 종료 (시프티 출퇴근 기록은 그대로)
+    // 트레이 '위젯 삭제': 로그인 정보·저장된 위치를 지우고 종료 (시프티 출퇴근 기록은 그대로)
     // 숨은 스크립트 없이 위젯 안에서 직접 지움(백신 오탐 방지). 시작 프로그램 바로가기와 실행 중인 exe가 든 위젯 폴더는 마지막에 사용자가 지움
     async void Uninstall()
     {
