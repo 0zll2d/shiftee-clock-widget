@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-30
+
+**재택하는 날에도 출퇴근 장소가 본사로 기록될 수 있던 문제를 고친** 버전입니다. 출퇴근 장소가 여러 곳 뜨는 분은 꼭 업데이트하세요.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
+### 수정
+- **재택하는 날에도 본사로 출퇴근이 기록될 수 있던 문제.** 위젯이 처음 고른 장소를 기억해 두었다가, 본사와 재택이 함께 떠도 묻지 않고 그 장소로 처리했기 때문입니다. 이제 장소를 기억하지 않고, 여러 곳이면 출퇴근할 때마다 묻습니다. 장소가 1곳이면 지금처럼 묻지 않습니다.
+
+### 변경
+- **장소가 1곳이면 일찍 퇴근할 때 뜨는 확인창에 퇴근 장소가 나오지 않습니다.** 고를 것이 없기 때문입니다. 장소는 지금처럼 자동으로 선택됩니다.
+
+### 삭제
+- 트레이 메뉴 **출퇴근 장소 다시 고르기**. 장소를 기억하지 않으므로 필요 없습니다.
+
 ## [1.5.0] - 2026-12-23
 
 **일정보다 늦게 퇴근하면 근무일정도 수정할 수 있는** 버전입니다.
@@ -162,7 +179,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.4.1...v1.4.2
