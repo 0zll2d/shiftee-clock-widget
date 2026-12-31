@@ -235,13 +235,14 @@
     }
   }, true);
 
-  // ── 늦게 퇴근하면 근무일정 수정 ──
-  // 시프티 완료 문구 "퇴근했습니다. (17:07)"의 시각이 오늘 근무일정 끝보다 늦으면 "근무일정도 수정하시겠습니까?"를 묻고,
+  // ── 일정과 다르게 퇴근하면 근무일정 수정 ──
+  // 시프티 완료 문구 "퇴근했습니다. (17:07)"의 시각이 오늘 근무일정 끝과 다르면(늦거나 이르면) "근무일정도 수정하시겠습니까?"를 묻고,
   // [수정하기]를 누르면 끝 시간을 퇴근 시각으로 바꾸는 '근무일정 수정 요청'을 대신 보냄 (승인 없이 바로 반영되는 회사).
   // 끝 시간은 시프티 입력칸이 10분 단위로 맞춤(17:03 → 17:00, 17:07 → 17:10). 원래 끝 시간과 같아지면 [다음]이 꺼져 있어 묻지 않음.
   // 순서: 달력의 오늘 일정 → [수정 요청 ▾] 단일 근무일정 수정 → 끝 시간 입력 → (확인창) → [다음: 승인권자 선택] → [보내기]
   // (요청 사유·승인권자·참조자는 안 넣음. 단일 수정은 사유가 선택). 확인창 말고는 카드만 보임
   // shortcut: 오늘 일정이 하나이고 자정을 넘지 않을 때만, 하루 일정이 여럿이거나 야간 근무가 생기면 대상 일정 고르는 규칙 추가
+  var EARLY_WAIT_MS = 1500;
   var editing = false, note = null; // note: 카드 날짜 자리에 잠깐 띄울 결과 { text, cls, until }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function waitFor(fn, ms) { // fn()이 값을 줄 때까지 기다림 (기본 10초, 넘으면 실패)
@@ -258,9 +259,9 @@
     input.blur();
     input.dispatchEvent(new Event('blur'));
   }
-  function lateShift(min) { // 오늘 일정이 하나이고 퇴근 시각(min, 분)이 그 끝보다 늦으면 그 일정
+  function changedShift(min) { // 오늘 일정이 하나이고 퇴근 시각(min, 분)이 그 끝과 다르면 그 일정. 시작하고 10분 안에 퇴근했으면 끝 시간이 시작과 같아질 수 있어 뺌
     var cell = todayCell(), s = cell ? shiftsOf(cell) : [];
-    return s.length === 1 && s[0] && s[0].end > s[0].start && min > s[0].end ? s[0] : null;
+    return s.length === 1 && s[0] && s[0].end > s[0].start && min !== s[0].end && min >= s[0].start + 10 ? s[0] : null;
   }
   var ASK_ID = 'sft-w-ask';
   function askEdit() { // 퇴근 확인창과 같은 모양으로 카드 아래에 묻고 누른 버튼을 기다림 ([수정하기] → true, [닫기] → false)
@@ -373,11 +374,15 @@
       first = first.trim().replace(/^성공적으로\s*/, '');
       if (first) sub = first;
       cls = /toast-(error|warning)/.test(toast.className) ? 'sft-w-bad' : 'sft-w-ok';
-      var out = first.match(/퇴근했습니다\.?\s*\((\d{1,2}):(\d{2})\)/), late;
-      if (out && !toast.__sftLateChecked && !editing) {
-        toast.__sftLateChecked = true;
-        late = lateShift(+out[1] * 60 + +out[2]);
-        if (late) requestShiftEdit(late, pad(+out[1]), out[2]);
+      var out = first.match(/퇴근했습니다\.?\s*\((\d{1,2}):(\d{2})\)/);
+      if (out && !toast.__sftEditChecked && !editing) {
+        toast.__sftEditChecked = true;
+        var outMin = +out[1] * 60 + +out[2], shift = changedShift(outMin);
+        if (shift && outMin > shift.end) requestShiftEdit(shift, pad(+out[1]), out[2]);
+        // 일찍 퇴근: 시프티가 자기 조기 퇴근 수정 요청 창을 띄우면 그 창에 맡기고, 안 띄울 때만 물음
+        else if (shift) setTimeout(function () {
+          if (!editing && !document.querySelector('.modal.show, .swal2-shown')) requestShiftEdit(shift, pad(+out[1]), out[2]);
+        }, EARLY_WAIT_MS);
       }
     }
     if (note && Date.now() < note.until) { sub = note.text; cls = note.cls; }
