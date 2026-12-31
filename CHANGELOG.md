@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-31
+
+**일정보다 일찍 퇴근해도 근무일정을 수정할 수 있는** 버전입니다.
+
+업데이트하는 방법은 다음과 같습니다.
+1. 트레이 메뉴에서 **종료**합니다.
+2. 새 zip의 `ShifteeWidget` 폴더로 덮어쓰고 실행합니다. 다시 로그인하지 않아도 됩니다.
+
+### 변경
+- **일정보다 일찍 퇴근해도 근무일정도 수정할지 묻습니다.** 전에는 늦게 퇴근할 때만 물었습니다. [닫기]를 누르면 근무일정은 그대로입니다. 시프티가 조기 퇴근 수정 요청 창을 띄우면 위젯은 묻지 않고 그 창을 보여줍니다. 반차·반반차라면 [닫기]를 누르고 시프티의 휴가 요청을 쓰세요.
+
 ## [1.5.1] - 2026-12-30
 
 **재택하는 날에도 출퇴근 장소가 본사로 기록될 수 있던 문제를 고친** 버전입니다. 출퇴근 장소가 여러 곳 뜨는 분은 꼭 업데이트하세요.
@@ -179,7 +190,8 @@ PC를 켤 때 자동 실행은 경우에 따라 다릅니다.
 - 부팅 직후 네트워크가 없으면 5초마다 다시 시도합니다.
 - WebView2 런타임이 없으면 오류 창에 설치 링크를 안내합니다.
 
-[Unreleased]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/0zll2d/shiftee-clock-widget/compare/v1.4.2...v1.4.3
